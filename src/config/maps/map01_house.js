@@ -5,6 +5,14 @@ export const MAP_01_HOUSE = {
     depth: 26,
     playerSpawn: { x: 0, z: 3.8 },
 
+    // Limites intérieures de la maison (mur invisible uniquement pour le joueur)
+    playerBounds: {
+        minX: -16.725,
+        maxX: 16.725,
+        minZ: -12.725,
+        maxZ: 12.725
+    },
+
     // Revêtements de sol par pièce
     floorZones: [
         // Cuisine (Sud-Ouest) - Carrelage porcelaine

@@ -144,6 +144,41 @@ class SoundManager {
         noise.stop(time + duration + 0.005);
     }
 
+    _triggerSubtleMechClick(time, { resonanceFreq, bodyFreq, volume }) {
+        // Micro-impulsion d'impact métal contre métal (2 ms)
+        const transient = this.ctx.createBufferSource();
+        transient.buffer = this.noiseBuffer;
+
+        const bandFilter = this.ctx.createBiquadFilter();
+        bandFilter.type = 'bandpass';
+        bandFilter.frequency.setValueAtTime(resonanceFreq, time);
+        bandFilter.Q.value = 3.8;
+
+        const tGain = this.ctx.createGain();
+        tGain.gain.setValueAtTime(volume, time);
+        tGain.gain.exponentialRampToValueAtTime(0.0008, time + 0.016);
+
+        transient.connect(bandFilter).connect(tGain);
+        this._routeOutput(tGain, 0.04);
+        transient.start(time, Math.random() * 0.6);
+        transient.stop(time + 0.018);
+
+        // Corps discret du loquet mécanique
+        const bodyOsc = this.ctx.createOscillator();
+        const bodyGain = this.ctx.createGain();
+        bodyOsc.type = 'triangle';
+        bodyOsc.frequency.setValueAtTime(bodyFreq, time);
+        bodyOsc.frequency.exponentialRampToValueAtTime(bodyFreq * 0.42, time + 0.014);
+
+        bodyGain.gain.setValueAtTime(volume * 0.55, time);
+        bodyGain.gain.exponentialRampToValueAtTime(0.0008, time + 0.015);
+
+        bodyOsc.connect(bodyGain);
+        this._routeOutput(bodyGain, 0.03);
+        bodyOsc.start(time);
+        bodyOsc.stop(time + 0.018);
+    }
+
     playKnifeSlash() {
         if (!this._canPlay()) return;
         const now = this.ctx.currentTime;
@@ -279,10 +314,22 @@ class SoundManager {
         this._triggerSimpleClick(now, 1450, 420, 0.025, 0.22);
     }
 
+    // Petit "clic - clic" réaliste et discret
     playReload(delay = 0) {
         if (!this._canPlay()) return;
         const t = this.ctx.currentTime + delay;
-        this._triggerToc(t, 380, 130, 0.035, 0.32, 980);
+
+        this._triggerSubtleMechClick(t, {
+            resonanceFreq: 2150,
+            bodyFreq: 520,
+            volume: 0.16
+        });
+
+        this._triggerSubtleMechClick(t + 0.135, {
+            resonanceFreq: 2680,
+            bodyFreq: 640,
+            volume: 0.19
+        });
     }
 
     playWeaponSwitch() {

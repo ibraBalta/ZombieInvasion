@@ -446,7 +446,7 @@ export class Player {
             mz /= len;
             this.root.position.x += mx * this.speed * dt;
             this.root.position.z += mz * this.speed * dt;
-            mapBuilder.resolveCircleCollision(this.root.position, this.radius);
+            mapBuilder.resolveCircleCollision(this.root.position, this.radius, true);
 
             this.walkCycle += dt * 13.5;
             const swing = Math.sin(this.walkCycle);

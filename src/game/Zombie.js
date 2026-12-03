@@ -112,7 +112,6 @@ export class Zombie {
             }
         }
 
-        // Flash vert à l'impact
         if (this.hitFlashTimer > 0) {
             this.hitFlashTimer -= dt;
             this.skinMat.emissive.setHex(this.hitFlashTimer > 0 ? 0x15803d : 0x000000);
@@ -207,7 +206,8 @@ export class Zombie {
             this.root.rotation.y += angleDiff * Math.min(1, dt * 10);
         }
 
-        mapBuilder.resolveCircleCollision(this.root.position, this.radius);
+        // Les zombies ne sont pas bloqués par le mur invisible périmétrique
+        mapBuilder.resolveCircleCollision(this.root.position, this.radius, false);
 
         this.walkPhase += dt * (this.speed * 2.6);
         this.leftLeg.rotation.x = Math.sin(this.walkPhase) * 0.5;

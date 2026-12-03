@@ -6,6 +6,7 @@ export class MapBuilder {
         this.group = new THREE.Group();
         this.scene.add(this.group);
         this.colliders = [];
+        this.playerBounds = null;
         this.surfaces = [];
 
         this.cellSize = 0.65;
@@ -182,18 +183,12 @@ export class MapBuilder {
 
     build(mapConfig) {
         this.clear();
-
-        // === HIÉRARCHIE D'ALTITUDES STRICTES (Zéro chevauchement / Zéro scintillement) ===
-        // -0.060 : Pelouse extérieure
-        // -0.015 : Haut du soubassement pierre extérieur
-        // -0.025 : Allée principale (z > 15.25)
-        // -0.005 : Haut de l'allée béton garage (z > 13.28)
-        //  0.000 : Parquet principal de la maison
-        //  0.010 : Haut du porche d'entrée Sud
-        //  0.012 : Sols des pièces (carrelage, moquette, béton garage)
-        //  0.020 : Bordures des tapis & terrasse bois arrière
-        //  0.026 : Intérieur des tapis
-        //  0.036 : Haut des seuils de portes/entrées
+        this.playerBounds = mapConfig.playerBounds || {
+            minX: -mapConfig.width / 2 + 0.275,
+            maxX: mapConfig.width / 2 - 0.275,
+            minZ: -mapConfig.depth / 2 + 0.275,
+            maxZ: mapConfig.depth / 2 - 0.275
+        };
 
         // 1. Pelouse extérieure (y = -0.060)
         const outsideFloor = new THREE.Mesh(
@@ -206,7 +201,7 @@ export class MapBuilder {
         this.group.add(outsideFloor);
         this._registerSurface(0, 0, 95, 95, -0.06);
 
-        // Soubassement pierre extérieur (de y = -0.065 à y = -0.015, strictement sous y = 0)
+        // Soubassement pierre extérieur
         const foundation = new THREE.Mesh(
             new THREE.BoxGeometry(mapConfig.width + 0.9, 0.05, mapConfig.depth + 0.9),
             new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 })
@@ -214,7 +209,7 @@ export class MapBuilder {
         foundation.position.y = -0.04;
         this.group.add(foundation);
 
-        // Porche d'entrée principale Sud (z: 13.28 -> 15.28, topY = 0.010)
+        // Porche d'entrée principale Sud
         const porch = new THREE.Mesh(
             new THREE.BoxGeometry(4.6, 0.04, 2.0),
             new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 })
@@ -224,7 +219,7 @@ export class MapBuilder {
         this.group.add(porch);
         this._registerSurface(0, 14.28, 4.6, 2.0, 0.01);
 
-        // Allée principale Sud (commence après le porche à z = 15.28 -> 21.8, topY = -0.025)
+        // Allée principale Sud
         const frontWalk = new THREE.Mesh(
             new THREE.PlaneGeometry(3.4, 6.52),
             new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 })
@@ -245,7 +240,7 @@ export class MapBuilder {
             this.group.add(curb);
         });
 
-        // Allée béton du Garage (commence après le seuil Sud à z = 13.32 -> 21.5, topY = -0.005)
+        // Allée béton du Garage
         const driveway = new THREE.Mesh(
             new THREE.BoxGeometry(5.6, 0.04, 8.18),
             new THREE.MeshStandardMaterial({ map: this._createConcreteTexture(), roughness: 0.88 })
@@ -255,7 +250,7 @@ export class MapBuilder {
         this.group.add(driveway);
         this._registerSurface(11.75, 17.41, 5.6, 8.18, -0.005);
 
-        // Terrasse bois arrière Nord (commence après le seuil Nord à z = -13.32 -> -17.32, topY = 0.020)
+        // Terrasse bois arrière Nord
         const backDeck = new THREE.Mesh(
             new THREE.BoxGeometry(7.8, 0.06, 4.0),
             new THREE.MeshStandardMaterial({ map: this._createWoodTexture(), roughness: 0.78 })
@@ -306,7 +301,7 @@ export class MapBuilder {
             this._registerSurface(zone.x, zone.z, zone.w, zone.d, 0.012);
         });
 
-        // 4. Tapis avec bordure tissée (bordure y = 0.020, tapis y = 0.026)
+        // 4. Tapis avec bordure tissée
         (mapConfig.rugs || []).forEach((r) => {
             if (r.borderColor) {
                 const border = new THREE.Mesh(
@@ -336,7 +331,7 @@ export class MapBuilder {
         // 6. Fenêtres architecturales
         (mapConfig.windows || []).forEach((win) => this._addWindow(win));
 
-        // 7. Seuils d'entrées (bottom y = 0.014 -> top y = 0.036, zéro chevauchement)
+        // 7. Seuils d'entrées
         (mapConfig.thresholds || []).forEach((th) => {
             const thresh = new THREE.Mesh(
                 new THREE.BoxGeometry(th.w, 0.022, th.d),
@@ -370,7 +365,7 @@ export class MapBuilder {
             }
         });
 
-        // 11. Grille de navigation A*
+        // 11. Grille de navigation A* (les zombies gardent accès aux ouvertures extérieures)
         this._buildNavGrid();
     }
 
@@ -687,7 +682,6 @@ export class MapBuilder {
                 break;
             }
             case 'floor_lamp': {
-                // Pied lourd surélevé de 6mm au-dessus du parquet et sans auto-ombrage plat
                 addPart(0.36, 0.07, 0.36, 0, 0.041, 0, 0x1e293b, 0.55, 0.5, false);
                 addPart(0.06, f.h - 0.3, 0.06, 0, (f.h - 0.3) / 2 + 0.04, 0, 0x334155, 0.45, 0.6, false);
                 const shade = addPart(0.38, 0.32, 0.38, 0, f.h - 0.14, 0, 0xfef3c7, 0.75, 0, false);
@@ -986,7 +980,7 @@ export class MapBuilder {
         return smoothed;
     }
 
-    resolveCircleCollision(pos, radius) {
+    resolveCircleCollision(pos, radius, isPlayer = false) {
         for (let i = 0; i < this.colliders.length; i++) {
             const c = this.colliders[i];
             const closestX = Math.max(c.minX, Math.min(pos.x, c.maxX));
@@ -1006,6 +1000,19 @@ export class MapBuilder {
                     pos.z += radius;
                 }
             }
+        }
+
+        // Mur invisible périmétrique de la maison : empêche uniquement le joueur de sortir
+        if (isPlayer && this.playerBounds) {
+            const minX = this.playerBounds.minX + radius;
+            const maxX = this.playerBounds.maxX - radius;
+            const minZ = this.playerBounds.minZ + radius;
+            const maxZ = this.playerBounds.maxZ - radius;
+
+            if (pos.x < minX) pos.x = minX;
+            if (pos.x > maxX) pos.x = maxX;
+            if (pos.z < minZ) pos.z = minZ;
+            if (pos.z > maxZ) pos.z = maxZ;
         }
     }
 
@@ -1035,6 +1042,7 @@ export class MapBuilder {
             this.group.remove(this.group.children[0]);
         }
         this.colliders = [];
+        this.playerBounds = null;
         this.surfaces = [];
     }
 }
