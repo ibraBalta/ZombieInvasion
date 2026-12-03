@@ -1,0 +1,62 @@
+export const ZOMBIE_TYPES = {
+    walker: {
+        id: 'walker',
+        name: 'Walker',
+        hp: 75,
+        speed: 3.1,
+        damage: 16,
+        attackRate: 1.0,
+        radius: 0.42,
+        scale: 1.0,
+        reward: 15,
+        skinColor: 0x6b8e6b,
+        shirtColor: 0x3b4d61,
+        pantsColor: 0x262b33,
+        isBoss: false
+    },
+    runner: {
+        id: 'runner',
+        name: 'Runner',
+        hp: 50,
+        speed: 5.1,
+        damage: 12,
+        attackRate: 1.3,
+        radius: 0.38,
+        scale: 0.94,
+        reward: 22,
+        skinColor: 0x8a7d6b,
+        shirtColor: 0x7f1d1d,
+        pantsColor: 0x1f2937,
+        isBoss: false
+    },
+    brute: {
+        id: 'brute',
+        name: 'Brute',
+        hp: 210,
+        speed: 2.2,
+        damage: 28,
+        attackRate: 0.75,
+        radius: 0.58,
+        scale: 1.32,
+        reward: 40,
+        skinColor: 0x526652,
+        shirtColor: 0x3f3f46,
+        pantsColor: 0x18181b,
+        isBoss: false
+    },
+    house_boss: {
+        id: 'house_boss',
+        name: 'THE BUTCHER (HOUSE BOSS)',
+        hp: 1150,
+        speed: 2.75,
+        damage: 38,
+        attackRate: 0.85,
+        radius: 0.85,
+        scale: 1.85,
+        reward: 250,
+        skinColor: 0x78350f,
+        shirtColor: 0x991b1b,
+        pantsColor: 0x111827,
+        isBoss: true
+    }
+};
