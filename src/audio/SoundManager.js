@@ -144,6 +144,86 @@ class SoundManager {
         noise.stop(time + duration + 0.005);
     }
 
+    playKnifeSlash() {
+        if (!this._canPlay()) return;
+        const now = this.ctx.currentTime;
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(1600, now);
+        filter.frequency.exponentialRampToValueAtTime(520, now + 0.09);
+        filter.Q.value = 1.8;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.35, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+        noise.connect(filter).connect(gain);
+        this._routeOutput(gain, 0.12);
+        noise.start(now, Math.random() * 0.4);
+        noise.stop(now + 0.1);
+    }
+
+    playGrenadeThrow() {
+        if (!this._canPlay()) return;
+        const now = this.ctx.currentTime;
+        this._triggerSimpleClick(now, 1850, 920, 0.028, 0.24);
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(520, now + 0.03);
+        filter.frequency.exponentialRampToValueAtTime(1150, now + 0.13);
+        filter.Q.value = 1.4;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.24, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+        noise.connect(filter).connect(gain);
+        this._routeOutput(gain, 0.1);
+        noise.start(now + 0.03, Math.random() * 0.4);
+        noise.stop(now + 0.15);
+    }
+
+    playExplosion() {
+        if (!this._canPlay()) return;
+        const now = this.ctx.currentTime;
+
+        const sub = this.ctx.createOscillator();
+        const subGain = this.ctx.createGain();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(115, now);
+        sub.frequency.exponentialRampToValueAtTime(22, now + 0.42);
+        subGain.gain.setValueAtTime(0.95, now);
+        subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+        sub.connect(subGain);
+        this._routeOutput(subGain, 0.35);
+        sub.start(now);
+        sub.stop(now + 0.46);
+
+        const blastNoise = this.ctx.createBufferSource();
+        blastNoise.buffer = this.noiseBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1400, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + 0.52);
+
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.85, now);
+        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        blastNoise.connect(filter).connect(nGain);
+        this._routeOutput(nGain, 0.55);
+        blastNoise.start(now);
+        blastNoise.stop(now + 0.56);
+    }
+
     playShot(weaponId = 'pistol', pitchScale = 1.0) {
         if (!this._canPlay()) return;
         const now = this.ctx.currentTime;
@@ -199,14 +279,12 @@ class SoundManager {
         this._triggerSimpleClick(now, 1450, 420, 0.025, 0.22);
     }
 
-    // Petit "toc" sec (décalé si auto-reload après le dernier tir pour ne pas être couvert par la détonation)
     playReload(delay = 0) {
         if (!this._canPlay()) return;
         const t = this.ctx.currentTime + delay;
         this._triggerToc(t, 380, 130, 0.035, 0.32, 980);
     }
 
-    // Petit "toc" un peu plus gras pour le changement d'arme
     playWeaponSwitch() {
         if (!this._canPlay()) return;
         const now = this.ctx.currentTime;

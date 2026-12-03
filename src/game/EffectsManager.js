@@ -5,11 +5,12 @@ export class EffectsManager {
         this.scene = scene;
         this.mapBuilder = mapBuilder;
         this.tracers = [];
+        this.rings = [];
         this.particles = [];
         this.decals = [];
         this.maxDecals = 260;
 
-        this.muzzleLight = new THREE.PointLight(0xffb703, 0, 8);
+        this.muzzleLight = new THREE.PointLight(0xffb703, 0, 10);
         this.scene.add(this.muzzleLight);
         this.muzzleTimer = 0;
 
@@ -27,6 +28,7 @@ export class EffectsManager {
     }
 
     spawnBulletTracer(start, end) {
+        this.muzzleLight.color.setHex(0xffb703);
         this.muzzleLight.position.copy(start);
         this.muzzleLight.intensity = 4.5;
         this.muzzleTimer = 0.045;
@@ -41,6 +43,55 @@ export class EffectsManager {
         const line = new THREE.Line(geo, mat);
         this.scene.add(line);
         this.tracers.push({ line, life: 0.06, maxLife: 0.06 });
+    }
+
+    spawnExplosion(pos, radius) {
+        this.muzzleLight.color.setHex(0xf97316);
+        this.muzzleLight.position.set(pos.x, 1.4, pos.z);
+        this.muzzleLight.intensity = 9.0;
+        this.muzzleTimer = 0.14;
+
+        const surfaceY = this.mapBuilder
+            ? this.mapBuilder.getMaxSurfaceHeightInRadius(pos.x, pos.z, radius * 0.6)
+            : 0.02;
+
+        const ringGeo = new THREE.RingGeometry(0.25, 0.65, 28);
+        ringGeo.rotateX(-Math.PI / 2);
+        const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xfb923c,
+            transparent: true,
+            opacity: 0.9,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -9,
+            polygonOffsetUnits: -9
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(pos.x, surfaceY + 0.02, pos.z);
+        ring.renderOrder = 11;
+        this.scene.add(ring);
+        this.rings.push({ mesh: ring, maxRadius: radius, life: 0.34, maxLife: 0.34 });
+
+        const colors = [0xf97316, 0xfacc15, 0xef4444, 0x334155];
+        for (let i = 0; i < 22; i++) {
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.14, 0.14, 0.14),
+                new THREE.MeshBasicMaterial({ color: colors[i % colors.length] })
+            );
+            mesh.position.set(pos.x, 0.45, pos.z);
+            this.scene.add(mesh);
+
+            const angle = Math.random() * Math.PI * 2;
+            const spd = 3.5 + Math.random() * (radius * 2.2);
+            this.particles.push({
+                mesh,
+                vx: Math.cos(angle) * spd,
+                vy: 3.2 + Math.random() * 5.0,
+                vz: Math.sin(angle) * spd,
+                life: 0.35 + Math.random() * 0.25
+            });
+        }
     }
 
     spawnImpact(pos, isFlesh) {
@@ -77,7 +128,6 @@ export class EffectsManager {
         const scale = 0.65 + Math.random() * 0.9;
         const radius = 0.32 * scale;
 
-        // Prend le point le plus haut sous tout le disque de la flaque pour ne jamais être coupé par un tapis ou seuil
         const surfaceY = this.mapBuilder
             ? this.mapBuilder.getMaxSurfaceHeightInRadius(dx, dz, radius)
             : 0.02;
@@ -112,6 +162,21 @@ export class EffectsManager {
                 t.line.geometry.dispose();
                 t.line.material.dispose();
                 this.tracers.splice(i, 1);
+            }
+        }
+
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+            const r = this.rings[i];
+            r.life -= dt;
+            const progress = 1 - Math.max(0, r.life / r.maxLife);
+            const scale = Math.max(0.2, progress * r.maxRadius * 1.55);
+            r.mesh.scale.set(scale, 1, scale);
+            r.mesh.material.opacity = (1 - progress) * 0.85;
+            if (r.life <= 0) {
+                this.scene.remove(r.mesh);
+                r.mesh.geometry.dispose();
+                r.mesh.material.dispose();
+                this.rings.splice(i, 1);
             }
         }
 
